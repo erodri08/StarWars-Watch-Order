@@ -1,58 +1,121 @@
 # Star Wars Watchlist Maker
 
 A site for building and tracking a custom Star Wars watch order.
-To access, open [Star Wars Watch Order](https://erodri08.github.io/StarWars-Watch-Order/) in your browser
+Live at [erodri08.github.io/StarWars-Watch-Order](https://erodri08.github.io/StarWars-Watch-Order/).
 
+- **Front end:** plain HTML, CSS and JavaScript modules, no build step, hosted on GitHub Pages.
+- **Content:** a [Supabase](https://supabase.com) Postgres database. The site can only *read* it.
+  Entries, episodes and tags are changed by developers in the database (see [docs/DATABASE.md](docs/DATABASE.md)).
+- **Personal data:** watchthroughs, watched progress, filters, custom order and hidden entries
+  are saved in each visitor's browser (localStorage). Each watchthrough keeps its own filters,
+  hidden entries and custom order. **⇅ Backup** copies or restores them.
 
-## Pages
+## The list
 
-| Page | File |
-|---|---|
-| Main List (All Star Wars Content) | `index.html` |
-| The Clone Wars | `cw.html` |
-| Star Wars Rebels | `rebels.html` |
-| Star Wars Resistance | `resistance.html` |
-| The Mandalorian & Book of Boba Fett | `mando.html` |
-| The Bad Batch | `bad_batch.html` |
+The site is a single page (`index.html`) with one list of everything: films, games and every
+individual TV episode. Each entry belongs to a **project** (a series, film or game).
 
-## Features
+Features: chronological, release or custom drag-and-drop order; filters for vitality, quality,
+type, era, tags and **projects** (leave out any show or film); named watchthroughs with progress,
+each with its own saved filters; hiding entries; an info dialog per entry; and exporting the list
+as text.
 
-- Browse chronologically, by release date, or in a **custom drag-and-drop order**
-- Filter by vitality, quality, type, era, and **tags** — every entry on every page can be tagged
-- Add, edit, or delete entries with the **Edit** button. 
-- Hide entries from a watchthrough without deleting them
-- Create named watchthroughs per page and track watched progress
-
-## Data
-
-When you edit content through the site (Edit button, tags, add/delete), those changes are saved to your browser's `localStorage` immediately, so they're there next time you open the page. `data.js` itself is untouched until you explicitly update it:
-
-1. On the **Main List** page, click **↓ Download data.js**. This generates a complete, ready-to-use `data.js` — the main list plus every show's episodes, with every edit you've made anywhere on the site (including tags) already merged in.
-2. Replace the site's `data.js` with the downloaded file.
-
-Your watchthrough progress, watched status, and custom order are personal
-browser data, not in `data.js`
-
-## File structure
+## Project structure
 
 ```
-index.html / cw.html / rebels.html / resistance.html / mando.html / bad_batch.html
-style.css
-data.js              — stores all content data
+index.html                   the page
+css/style.css                all styles
 js/
-├── utils.js          — stateless helpers (escaping, ids, sorting, downloads)
-├── storage.js         — localStorage wrapper + save indicator
-├── models.js           — Watchthrough / EntryCollection data models
-├── components.js        — shared UI: nav, modals, filters, tag editor
-├── base-app.js           — shared behavior for both apps below
-├── main-app.js             — controls index.html
-└── show-app.js               — controls every episode-list page
+├── main.js                  entry point
+├── watchlist-app.js         the controller: loads content, renders, handles clicks
+├── config.js                database URL + public key (production and local)
+├── api/content-api.js       read-only queries against Supabase's REST API
+├── lib/
+│   ├── entries.js           sorting, filtering and formatting rules (pure functions)
+│   └── html.js              escaping and small DOM helpers
+├── state/
+│   ├── app-state.js         a visitor's saved data, old-site conversion, backup/restore
+│   └── watchthroughs.js     watchthrough model (progress + its own settings)
+└── ui/
+    ├── components.js        filter panels, watchthrough bar, entry rows (return HTML)
+    └── dialog.js            the shared <dialog>
+supabase/
+├── config.jsonc             Supabase CLI config for the local database
+├── migrations/              database schema (the source of truth for structure)
+└── seed.sql                 content loaded into the local database
+docs/DATABASE.md             how to edit content and change the schema
 ```
 
-`MainListApp` and `ShowPageApp` both extend `BaseWatchlistApp` and share the same components, so every page behaves the same way. All five show pages load the same `ShowPageApp`; each page just sets a `<title>` and a `--show-color`, and the app figures out which show's data to load from the page's filename.
+## Setup
 
-## Adding a new show page
+You need [Node.js](https://nodejs.org) 20+ and, for a local database, [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
-1. Add a new object to `data.js` shaped like `CW_DATA`, under a new `var` name (e.g. `NEW_SHOW_DATA`).
-2. Copy `cw.html` to a new filename; update its `<title>` and `--show-color`.
-3. Register the page in `Nav.PAGES` (`js/components.js`) and `ShowPageApp.PAGE_DATA_MAP` (`js/show-app.js`).
+```bash
+npm install
+```
+
+### 1. Create the production database (once)
+
+1. Sign up at [supabase.com](https://supabase.com) and create a new project (the free plan is enough).
+   Save the database password it asks for in your password manager.
+2. Link this repo to the project. The project ref is the `xxxx` in `https://xxxx.supabase.co`,
+   also shown under **Project Settings → General**:
+
+   ```bash
+   npx supabase login
+   ```
+
+   ```bash
+   npm run db:link -- --project-ref YOUR-PROJECT-REF
+   ```
+
+3. Create the tables and load the current content:
+
+   ```bash
+   npm run db:push -- --include-seed
+   ```
+
+   `--include-seed` loads `supabase/seed.sql`. Only use it this first time: after that the
+   live database is the source of truth for content.
+4. `js/config.js` already holds this project's URL and **publishable** key. If you ever switch
+   projects, copy the new ones from **Project Settings → API Keys**. The publishable key is
+   meant to be public: the database only lets it read. **Never** put the `secret` /
+   `service_role` key in the site.
+5. Commit and push. GitHub Pages serves the site as before.
+
+### 2. Run it locally
+
+```bash
+npm run db:start
+```
+
+```bash
+npm run dev
+```
+
+Then open <http://localhost:5173>. `db:start` runs Postgres in Docker, applies every migration
+and loads `seed.sql`. The site served from localhost uses this local database. Add `?db=production`
+to the URL (`http://localhost:5173/?db=production`) to read the live
+database instead. The local database dashboard (Studio) is at <http://127.0.0.1:54323>.
+Stop the database with `npm run db:stop`.
+
+## npm scripts
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Serves the site at http://localhost:5173 |
+| `npm run db:start` / `db:stop` | Starts or stops the local database |
+| `npm run db:reset` | Rebuilds the local database from migrations + `seed.sql` |
+| `npm run db:new-migration -- name` | Creates an empty migration file for a schema change |
+| `npm run db:push` | Applies new migrations to the live database |
+| `npm run db:pull-seed` | Copies the live content into `supabase/seed.sql` (a backup you can commit) |
+| `npm run db:link` | Links the repo to your Supabase project |
+
+## Editing content
+
+Visitors can't edit content. Developers change it in the database.
+**To add tags or fix ratings and other details as you watch, follow
+[docs/EDITING-CONTENT.md](docs/EDITING-CONTENT.md)**, a step-by-step guide with copy-paste SQL. The quickest way is the Table
+Editor or SQL Editor in the Supabase dashboard. See [docs/DATABASE.md](docs/DATABASE.md)
+for the tables, ready-made SQL helpers (`admin.tag`, `admin.move_after`, …) and how to
+add a new show or episode.

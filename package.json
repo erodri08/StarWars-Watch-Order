@@ -1,0 +1,23 @@
+{
+  "name": "starwars-watch-order",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Build and track a custom Star Wars watch order. Static front end, Supabase (Postgres) back end.",
+  "type": "module",
+  "scripts": {
+    "dev": "serve . --listen 5173 --no-clipboard",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:status": "supabase status",
+    "db:reset": "supabase db reset",
+    "db:new-migration": "supabase migration new",
+    "db:push": "supabase db push --remote",
+    "db:link": "supabase link",
+    "db:pull-seed": "supabase db dump --remote --data-only --schema public -f supabase/seed.sql",
+    "db:diff": "supabase db diff"
+  },
+  "devDependencies": {
+    "serve": "^14.2.4",
+    "supabase": "^3.6.0"
+  }
+}

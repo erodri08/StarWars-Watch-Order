@@ -1,64 +1,37 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Star Wars Watchlist Maker</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Star Wars Watchlist Maker</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
-<div class="stars-bg"></div>
-<div class="app-wrapper">
+  <div class="stars-bg"></div>
+  <div class="app-wrapper">
+    <header class="header">
+      <h1>⬡ Star Wars Watchlist Maker ⬡</h1>
+      <p>Use this program to create your ideal order for a Star Wars watchthrough</p>
+    </header>
 
-  <div class="header">
-    <h1 id="headerTitle">⬡ STAR WARS WATCHLIST MAKER ⬡</h1>
-    <p id="headerSub">USE THIS PROGRAM TO CREATE YOUR IDEAL ORDER FOR A STAR WARS WATCHTHROUGH</p>
-  </div>
-
-  <div class="nav-tabs" id="navTabs"></div>
-
-  <div id="appContent"></div>
-
-  <!-- Item Edit Modal -->
-  <div class="modal-overlay" id="itemModal">
-    <div class="modal">
-      <button class="modal-close" onclick="app.attemptCloseModal('itemModal')">✕</button>
-      <div class="modal-title" id="itemModalTitle">Edit Entry</div>
-      <div id="itemModalBody" oninput="app.markDirty()" onchange="app.markDirty()"></div>
+    <div class="page-actions">
+      <button class="btn" type="button" data-action="open-backup">⇅ Backup</button>
     </div>
+
+    <main id="app">
+      <div class="empty-state">Loading…</div>
+    </main>
   </div>
 
-  <!-- Watchthrough Modal -->
-  <div class="modal-overlay" id="wtModal">
-    <div class="modal">
-      <button class="modal-close" onclick="app.closeModal('wtModal')">✕</button>
-      <div class="modal-title">Watchthrough</div>
-      <div id="wtModalBody"></div>
+  <dialog class="modal" id="dialog">
+    <div class="modal-inner">
+      <button class="modal-close" type="button" data-dialog-close aria-label="Close">✕</button>
+      <h2 class="modal-title" data-dialog-title></h2>
+      <div data-dialog-body></div>
     </div>
-  </div>
+  </dialog>
 
-  <!-- Export/Import Modal -->
-  <div class="modal-overlay" id="exportModal">
-    <div class="modal">
-      <button class="modal-close" onclick="app.closeModal('exportModal')">✕</button>
-      <div class="modal-title">Export / Import Data</div>
-      <div id="exportModalBody"></div>
-    </div>
-  </div>
-
-  <div class="save-indicator" id="saveIndicator">SAVED</div>
-
-</div>
-<script src="data.js"></script>
-<script src="js/utils.js"></script>
-<script src="js/storage.js"></script>
-<script src="js/models.js"></script>
-<script src="js/components.js"></script>
-<script src="js/base-app.js"></script>
-<script src="js/main-app.js"></script>
-<script>
-  window.app = new MainListApp();
-  app.init();
-</script>
+  <div class="save-indicator" id="saveIndicator" aria-hidden="true">SAVED</div>
 </body>
 </html>
